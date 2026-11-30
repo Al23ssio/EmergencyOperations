@@ -13,7 +13,8 @@ if (missingEnv.length > 0) {
 }
 
 const app = express();
-app.use(express.json());
+app.disable('x-powered-by');
+app.use(express.json({ limit: '100kb' }));
 
 const allowedOrigin = process.env.CORS_ORIGIN || '*';
 app.use((req, res, next) => {
@@ -45,6 +46,14 @@ app.get('/health', async (req, res) => {
     console.error('Errore database:', err.message);
     res.status(500).json({ server: 'ok', database: 'non raggiungibile' });
   }
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
+    return res.status(400).json({ errore: 'JSON non valido nel corpo della richiesta' });
+  }
+  console.error('Errore non gestito:', err.message);
+  return res.status(500).json({ errore: 'Errore interno del server' });
 });
 
 const PORT = process.env.PORT || 3000;
