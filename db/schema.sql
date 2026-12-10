@@ -154,7 +154,8 @@ CREATE TABLE assegnazione (
   id                  SERIAL PRIMARY KEY,
   assegnata_il        TIMESTAMPTZ NOT NULL DEFAULT now(),
   terminata_il        TIMESTAMPTZ,
-  id_squadra          INT REFERENCES squadra(id),
+  id_squadra          INT REFERENCES squadra(id),Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass 
+
   id_utente_assegnato INT REFERENCES utente(id),
   id_utente           INT NOT NULL REFERENCES utente(id),
   id_segnalazione     INT NOT NULL REFERENCES segnalazione(id) ON DELETE CASCADE,
