@@ -183,13 +183,12 @@ In `k8s/configmap-test.yaml` c'era **`PORT: "8080"`**, mentre `k8s/deployment-ba
 
 ## 4. Altri punti emersi dalla revisione della configurazione
 
-Non bloccano TEST su Kubernetes, ma vanno sistemati:
+Parte dei problemi è stata corretta; restano aperti i punti infrastrutturali elencati di seguito:
 
-| # | Dove | Problema | Proposta |
+| # | Dove | Stato attuale / problema residuo | Proposta |
 | :---: | :---- | :---- | :---- |
-| 1 | `config/dev.env`, `config/test.env` | I due file sono uguali tranne `NODE_ENV`, `JWT_SECRET` e `TEST_URL`: stesso `DB_HOST`, stesso `POSTGRES_DB`, stesso `CORS_ORIGIN`. Con Docker Compose, TEST scrive nello stesso database di DEV | Differenziare almeno `POSTGRES_DB` e `CORS_ORIGIN`, come già fatto nei ConfigMap |
-| 2 | `config/dev.env` con `docker compose` | `DB_HOST=localhost`: dentro il container `backend` "localhost" è il container stesso, non il database | Con Compose usare `DB_HOST=db` (nome del servizio) |
-| 3 | `config/*.env` + `.gitignore` | I file sono esclusi dall'ignore ma contengono una password (`lab123`) e una `JWT_SECRET` di prova | Lasciare nei file solo valori non sensibili e passare le credenziali da `.env` o Secret |
-| 4 | `k8s/configmap*.yaml` | Tre ConfigMap con lo stesso nome `backend-config`: l'ultimo applicato sovrascrive gli altri, quindi DEV e TEST non possono convivere | Usare due namespace (`dev`, `test`) e applicare ciascun ConfigMap nel proprio |
-| 5 | `k8s/deployment-db.yaml` | Nessun volume e nessuno schema caricato: le tabelle non esistono e i dati si perdono al riavvio del pod | Montare `db/schema.sql` da un ConfigMap in `/docker-entrypoint-initdb.d` e aggiungere un PersistentVolumeClaim |
-| 6 | `LOG_LEVEL` | Dichiarata nei ConfigMap ma mai letta dal codice | Usarla nel logging o toglierla dai file |
+| 1 | `config/dev.env`, `config/test.env` | **Corretto:** `DB_HOST=db`, database separati (`segnalazioni_dev` / `emergency_test`) e `CORS_ORIGIN` esplicito | Conservare valori solo di laboratorio e non riutilizzarli in produzione |
+| 2 | `config/*.env` + `.gitignore` | Aperto: i file contengono una password (`lab123`) e chiavi JWT di prova | Trasferire i segreti reali esclusivamente in `.env` locale o Kubernetes Secret |
+| 3 | `k8s/configmap*.yaml` | Aperto: i tre ConfigMap hanno lo stesso nome `backend-config` | Usare due namespace (`dev`, `test`) e applicare ciascun ConfigMap nel proprio |
+| 4 | `k8s/deployment-db.yaml` | Aperto: nessun volume persistente e nessuno schema iniziale Kubernetes | Montare `db/schema.sql` da ConfigMap in `/docker-entrypoint-initdb.d` e aggiungere un PersistentVolumeClaim |
+| 5 | `LOG_LEVEL` | Aperto: dichiarata nei ConfigMap ma non letta dal codice | Usarla nel logging o rimuoverla dalle configurazioni |

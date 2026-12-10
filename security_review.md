@@ -20,7 +20,7 @@
 | **4** | **Audit segreti in codice, configurazioni e Git** | **Attenzione** (`C1`) | Nessuna password applicativa hardcoded in `src/auth.js` nello stato attuale. Tuttavia, `.gitignore` include l'eccezione `!config/dev.env` e `!config/test.env`, che espongono nel repository `POSTGRES_PASSWORD=lab123` e i valori `JWT_SECRET` di sviluppo/test. Inoltre `db/schema.sql` documenta in chiaro la password degli utenti di test (`Password123!`). |
 | **5** | **Configurazioni Docker/K8s e dipendenze (`npm audit`)** | **OK** (con note) | `dockerfile` utilizza `node:22-alpine`, installa solo dipendenze di produzione (`npm ci --omit=dev`) ed esegue il processo con utente non privilegiato (`USER node`). `k8s/secret-example.yaml` contiene solo segnaposto (`cambiami-in-produzione`). `src/server.js` blocca l'avvio (*fail-fast*, exit code `1`) se manca una delle variabili `REQUIRED_ENV`. *Nota:* eseguire `npm audit --audit-level=moderate` sul `package-lock.json` locale per verificare eventuali advisory sulle dipendenze (`express@^5.3.0`, `pg@^8.23.1`, `jsonwebtoken@^9.0.2`, `bcryptjs@^3.0.2`). |
 | **6** | **Protezione XSS lato client, UI Security e fuga di dati sensibili** | **OK** | In `public/app.js` è definita la funzione `escapeHtml()`, applicata a tutti i campi dinamici renderizzati nelle tabelle e nei menu (`titolo`, `descrizione`, `indirizzo`, `priorita`, `stato`, `squadra_assegnata`, `utente_assegnato`, `username`, `email`, `ruolo`). I form riservati (`#card-nuova-segnalazione`, `#card-gestione-utenti`) sono nascosti di default (`.hidden`) e mostrati solo ai ruoli autorizzati; `apiFetch()` gestisce centralmente `401` e `403` (`C7`). Lato backend, `password_hash` non viene mai incluso nei payload JWT né nelle risposte JSON (`/api/auth/login`, `/utenti`) ed è stato disabilitato `X-Powered-By`. |
-| **7** | **Gestione errori HTTP, logging e suite di test** | **OK** (con note `C5`) | `gestisciErrore()` in `src/segnalazioni.js` mappa i codici PostgreSQL (`23514`, `23503`, `23502`, `22P02` → `400`) evitando di esporre messaggi interni del DB. Aggiunto middleware globale di gestione errori JSON in `src/server.js` per intercettare JSON malformati (`400`) ed eccezioni impreviste (`500`) senza esporre stack trace (`C2`), ed eliminate le route duplicate in `src/segnalazioni.js` (`C3`). Resta aperto l'allineamento dello script `npm test` in `package.json` (`C5`). |
+| **7** | **Gestione errori HTTP, logging e suite di test** | **OK** | `gestisciErrore()` in `src/segnalazioni.js` mappa i codici PostgreSQL (`23514`, `23503`, `23502`, `22P02` → `400`) evitando di esporre messaggi interni del DB. Il middleware globale in `src/server.js` gestisce JSON malformati (`400`) ed eccezioni impreviste (`500`) senza esporre stack trace (`C2`), e le route duplicate sono state eliminate (`C3`). Lo script `npm test` esegue ora unit e integration test Node nelle sottocartelle (`C5`). |
 
 ---
 
@@ -88,12 +88,12 @@
 ### C5 — CORS aperto (`*`) nei file di ambiente e disallineamento script `npm test`
 - **Severità:** Bassa
 - **Ambito:** Configurazione & QA (Persona 3 & Persona 4 · Voce #5 / #7)
-- **Dove:** `config/dev.env` (riga 7), `config/test.env` (riga 7), `package.json` (riga 12)
+- **Dove:** `config/dev.env`, `config/test.env`, `package.json`
 - **Descrizione:**
-  1. `CORS_ORIGIN=*` è impostato sia in `dev.env` che in `test.env` (e come fallback in `src/server.js`), permettendo richieste cross-origin da qualsiasi dominio.
-  2. In `package.json` lo script `"test": "node --test tests/*.test.js"` non trova alcun file perché i test con runner nativo Node si trovano in `tests/unit/*.test.js` e `tests/integration/*.test.js` (mentre `tests/tests/segnalazioni.test.js` usa la sintassi Jest).
-- **Rimedio proposto:** Restringere `CORS_ORIGIN` all'origine esplicita del frontend in `test.env` e aggiornare `"test"` in `package.json` a `"node --test tests/unit/*.test.js tests/integration/*.test.js"`.
-- **Corretta:** No *(in attesa di allineamento configurazione)*
+  1. `CORS_ORIGIN=*` era impostato nei file di ambiente; entrambi ora hanno un'origine esplicita (`http://localhost:3000`). Il fallback `*` resta solo come comportamento generico del codice se la variabile non è configurata.
+  2. Lo script `npm test` cercava `tests/*.test.js`, ma i test Node sono in `tests/unit/*.test.js` e `tests/integration/*.test.js`.
+- **Rimedio applicato:** Impostato `CORS_ORIGIN=http://localhost:3000` in `config/dev.env` e `config/test.env`; aggiornato lo script `test` in `package.json` a `node --test --test-concurrency=1 tests/unit/*.test.js tests/integration/*.test.js`.
+- **Corretta:** **Sì** *(la vecchia suite Jest resta non eseguita e va rimossa o riscritta)*
 
 ---
 
@@ -169,6 +169,6 @@ node --test tests/unit/*.test.js tests/integration/*.test.js
 | **C2** (Error handler JSON globale) | Persona 2 / 4 | **Corretta** | JSON malformato restituisce `400` JSON pulito, no stack trace |
 | **C3** (Route note duplicate in `src/segnalazioni.js`) | Persona 2 / 4 | **Corretta** | Rimosse definizioni duplicate non protette |
 | **C4** (Validazione input `auth.js`, `segnalazioni.js`, `app.js`) | Persona 1 / 2 / 4 | **Corretta** | Controlli stretti su stringhe non vuote e `id_area` intero positivo |
-| **C5** (`CORS_ORIGIN` & script `npm test`) | Persona 3 / 4 | Aperta | Da allineare in configurazione |
+| **C5** (`CORS_ORIGIN` & script `npm test`) | Persona 3 / 4 | **Corretta** | CORS esplicito nei file Compose e `npm test` allineato alle suite Node |
 | **C6** (IDOR/403 su note e storico in `src/segnalazioni.js`) | Persona 2 | **Corretta** | `verificaAccessoSegnalazione()` restituisce `403` fuori scope |
 | **C7** (Visibilità UI per ruolo e `apiFetch` `401`/`403`) | Persona 1 | **Corretta** | Form nascosti di default e gestione centralizzata `401`/`403` |

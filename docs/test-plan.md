@@ -2,14 +2,14 @@
 
 | Progetto | Team / cliente | Data | Versione |
 |---|---|---|---|
-| Emergency Operations | Team 3 / Territorio Sicuro Consorzio | 10/12/2026 | v1.0 |
+| Emergency Operations | Team 3 / Territorio Sicuro Consorzio | 10/12/2026 | v1.1 |
 
 ## 1. Cosa copre questo piano
 
 La prima versione (v0.1, 11/11/2026) copriva solo le note di intervento e le transizioni di stato.
 Dopo il login con JWT, i permessi per ruolo e l'assegnazione dei compiti, il piano copre:
 
-- note di intervento e transizioni di stato (casi originali 1–4);
+- note di intervento e transizioni di stato;
 - login, token JWT e permessi dei 5 ruoli (RBAC);
 - assegnazione dei compiti a una squadra o a una persona;
 - regressione del bug 500 su `PATCH /segnalazioni/:id/stato` (vedi `bug-report-01.md`);
@@ -32,7 +32,7 @@ Totale: **44 test** con `node:test` (4 unit + 40 integration), più lo script en
 
 | # | Requisito / vincolo | Caso di test | Input / precondizioni | Risultato atteso | Tipo | Esito |
 |---|---|---|---|---|---|---|
-| 1 | Inserimento nota valido | Happy path - creazione nota | Utente loggato, `testo` valido (l'autore è preso dal token) | 201 Created | integration (`auth-rbac`: tutti e 5 i ruoli) | passa |
+| 1 | Inserimento nota valido | Happy path - creazione nota | Utente loggato, `testo` valido (l'autore è preso dal token) | 201 Created | integration (`auth-rbac`: tutti i 5 ruoli) | passa |
 | 2 | Testo / utente obbligatorio | Caso negativo - dati mancanti | Utente assente o `testo` vuoto/null | Validazione fallita (nell'API: 400) | unit | passa |
 | 3 | Segnalazione esistente | Caso negativo - ID non trovato | `id` di segnalazione inesistente | 404 Not Found | integration (`patch-stato`) | passa |
 | 4 | Transizione stato non valida | Caso negativo - stato errato | `ricevuta` → `chiusa` | 400 Bad Request | integration (`patch-stato`) | passa |
@@ -52,7 +52,10 @@ Totale: **44 test** con `node:test` (4 unit + 40 integration), più lo script en
 I test di integrazione chiamano l'API vera, quindi **backend e database devono essere accesi** (per esempio con `docker compose up -d`).
 
 ```bash
-# tutti i test (unit + integration), uno alla volta perché usano lo stesso database
+# tutti i test unitari e di integrazione, uno alla volta
+npm test
+
+# comando equivalente
 node --test --test-concurrency=1 tests/unit/*.test.js tests/integration/*.test.js
 
 # solo una suite
@@ -66,7 +69,6 @@ Per provare un altro indirizzo si usa la variabile `TEST_URL` (default `http://l
 
 ## 5. Limiti noti
 
-- **`npm test` non trova i test:** lo script in `package.json` è `node --test tests/*.test.js`, ma i test sono nelle sottocartelle `tests/unit/` e `tests/integration/`. Finché lo script non viene corretto, usare il comando del punto 4 (criticità C5 in `security_review.md`).
-- **Vecchio test Jest:** `tests/tests/segnalazioni.test.js` usa Jest e Supertest (in `devDependencies`), non viene eseguito da `node --test` ed è stato scritto prima del login; va rimosso o riscritto con `node:test`.
+- **Vecchia suite Jest:** `tests/tests/segnalazioni.test.js` usa Jest e Supertest, ma non è coperta da `npm test` perché il runner Node gestisce solo le suite nelle sottocartelle ufficiali. Richiede revisione o rimozione prima di essere riattivata.
 - **Test unit delle note:** il test unit controlla una copia della funzione di validazione dentro il file di test, non il codice di `src/segnalazioni.js`. Il comportamento reale dell'API sulle note è coperto dai test di integrazione.
 - **Non coperti:** filtri di ricerca (RF3), foto, suggerimenti AI (non ancora sviluppati) e test di carico (RNF1).
