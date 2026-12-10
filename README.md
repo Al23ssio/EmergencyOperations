@@ -121,15 +121,24 @@ Il backend espone anche il login in `POST /api/auth/login`. Gli utenti di prova 
 
 ### 4. Docker Compose completo
 
-Per usare i file di ambiente configurati nel repository:
+Usa i file ambiente configurati nel repository:
 
 ```bash
-ENV_FILE=config/dev.env docker compose up -d        # macOS/Linux o Git Bash
+# Git Bash / macOS / Linux
+ENV_FILE=config/dev.env docker compose up -d
+
 docker compose down
-$env:ENV_FILE='config/test.env'; docker compose up -d  # PowerShell
+ENV_FILE=config/test.env docker compose up -d
 ```
 
-Attenzione: in `config/dev.env` e `config/test.env` `DB_HOST` è attualmente `localhost`, quindi il backend Node locale può usarli solo con l'adattamento previsto dal proprio ambiente. In Docker Compose il backend deve poter raggiungere il servizio `db`; il dettaglio è descritto in `docs/configuration.md`.
+```powershell
+# PowerShell
+$env:ENV_FILE='config/dev.env'; docker compose up -d
+docker compose down
+$env:ENV_FILE='config/test.env'; docker compose up -d
+```
+
+Nei container `DB_HOST=db` identifica il servizio PostgreSQL di Docker Compose; per l'esecuzione locale del solo backend usare `.env` con `DB_HOST=localhost`.
 
 ## Test
 
@@ -138,8 +147,10 @@ Il backend e il database devono essere attivi.
 Esecuzione consigliata, con concorrenza disabilitata perché alcune suite usano lo stesso database:
 
 ```bash
-node --test --test-concurrency=1 tests/unit/*.test.js tests/integration/*.test.js
+npm test
 ```
+
+Lo script `npm test` esegue unit e integration test con il runner Node.
 
 Solo una suite:
 
@@ -154,8 +165,6 @@ node tests/e2e-multi-env.js
 ```
 
 Il piano completo e i limiti noti sono in `docs/test-plan.md`.
-
-> `npm test` non è ancora allineato allo schema delle cartelle: nello `package.json` cerca `tests/*.test.js`, mentre i test attuali sono in `tests/unit/` e `tests/integration/`. Finché non viene corretto, usare i comandi `node --test` sopra riportati.
 
 ## API e autenticazione
 
@@ -239,7 +248,6 @@ Non ancora implementato:
 - classificazione e suggerimenti AI;
 - filtri di ricerca sulle segnalazioni;
 - test di carico e TLS HTTPS sull'Ingress;
-- correzione dello script `npm test` e rimozione della vecchia suite Jest;
 - persistenza avanzata e schema automatico nel database Kubernetes.
 
 Dettagli sui requisiti coperti: `docs/requirements.md`.

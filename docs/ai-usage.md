@@ -79,11 +79,11 @@ La query attiva nel router, con `creata_il`, restituisce invece la nota con l'au
 | :---- | :---- |
 | SQL injection nei parametri | Ridondante a questo livello: tutte le query usano parametri posizionali (`$1, $2`) del driver `pg` |
 | Test di carico (es. 10.000 richieste/secondo) | Fuori scopo per un test di integrazione; richiederebbe strumenti esterni (k6, JMeter) |
-| Autenticazione / autorizzazione | Il login non è ancora implementato: `id_utente` arriva dal body (limite noto, segnato con `TODO`) |
+| Autenticazione / autorizzazione | **Scartato nella bozza originale**: in quel momento il login non era ancora implementato e `id_utente` veniva ricevuto dal body; la situazione è stata successivamente risolta con JWT e dati utente presi dal token |
 
 **Esito:** **l'AI ha aiutato** a proporre una suite completa e a ragionare su cosa scartare.
 
-**Nota aperta:** l'AI ha scelto **Jest**, mentre il resto del progetto usa il test runner di Node (`node --test`), e ha simulato il database, mentre negli integration test (`tests/integration/`) il team usa PostgreSQL reale. Le due impostazioni vanno allineate: oggi il file Jest non viene eseguito, e lo script `npm test` (`node --test tests/*.test.js`) non trova nemmeno i test delle sottocartelle (vedi `docs/test-plan.md`).
+**Nota storica:** l'AI ha scelto **Jest**, mentre il resto del progetto usa il test runner di Node (`node --test`), e ha simulato il database, mentre negli integration test (`tests/integration/`) il team usa PostgreSQL reale. Il file Jest originale non è stato adottato dalla suite principale e `npm test` ora esegue unit e integration test nelle sottocartelle; la vecchia suite resta da rimuovere o riscrivere (vedi `docs/test-plan.md`).
 
 ---
 

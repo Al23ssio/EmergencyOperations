@@ -117,6 +117,6 @@ Questo documento raccoglie il backlog di prodotto strutturato in **User Story** 
 | **ISS-18** | Docs | `docs/ai-usage.md` con i casi d'uso dell'AI del team | Alessio, Sabrina | 🟠 Alta | `DONE` |
 | **ISS-19** | Frontend | Login, sessione e interfaccia diversa per ruolo | Carmen | 🟠 Alta | `DONE` |
 | **ISS-20** | Security | `security_review.md` (7 controlli, criticità C1–C7) e hardening del backend (C2, C3, C4, C6) | Alessio, Gabriel | 🟠 Alta | `DONE` |
-| **ISS-21** | QA | Script `npm test` che non trova i test (cerca `tests/*.test.js`) e vecchio test Jest `tests/tests/segnalazioni.test.js` da rimuovere (criticità C5) | — | 🟡 Media | `TODO` |
+| **ISS-21** | QA | Script `npm test` allineato alle suite Node in `tests/unit/` e `tests/integration/`; vecchia suite Jest `tests/tests/segnalazioni.test.js` da rimuovere o riscrivere | — | 🟡 Media | `IN PROGRESS` |
 | **ISS-22** | API Docs | Completare `openapi.yaml` con login, assegnazione, note, storico, utenti e squadre | — | 🟡 Media | `TODO` |
 | **ISS-23** | DevOps | HTTPS (TLS) sull'Ingress, volume persistente e schema per il database su Kubernetes, un namespace per ambiente | — | 🟡 Media | `TODO` |
