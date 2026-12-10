@@ -5,8 +5,8 @@
 | **Progetto** | Emergency Operations — Territorio Sicuro Consorzio |
 | **Team** | Team 3 |
 | **Autrice** | Sabrina Spaneshi (Troubleshooting & Documentation) |
-| **Data** | 09/11/2026 |
-| **Versione** | v1.0 |
+| **Data** | 09/11/2026 (aggiornato 10/12/2026) |
+| **Versione** | v1.1 — aggiunte `JWT_SECRET` e `JWT_EXPIRES_IN` |
 
 Il backend è **una sola immagine** (`localhost:32000/emergency-operations-backend:1.0.0`) che gira in DEV e in TEST **senza modificare il codice**: cambia solo la configurazione, iniettata come variabili d'ambiente.
 
@@ -21,14 +21,14 @@ Il backend è **una sola immagine** (`localhost:32000/emergency-operations-backe
 | Docker Compose | `config/dev.env` oppure `config/test.env` | `env_file`, scelto con la variabile `ENV_FILE` (default `config/dev.env`) |
 | Node in locale (`npm start`) | `.env` nella cartella principale | caricato da `dotenv` in `src/db.js`; non sovrascrive variabili già presenti |
 
-Regola: **parametri non sensibili** (porte, host, nomi, flag) stanno nel **ConfigMap**; **credenziali** (`POSTGRES_USER`, `POSTGRES_PASSWORD`) stanno **solo nel Secret** e non vanno mai in un ConfigMap o in un file committato con valori reali.
+Regola: **parametri non sensibili** (porte, host, nomi, flag) stanno nel **ConfigMap**; **credenziali e chiavi** (`POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET`) stanno **solo nel Secret** e non vanno mai in un ConfigMap o in un file committato con valori reali.
 
 ### Quali file sono nel repository
 
 | File | Nel repository | Perché |
 | :---- | :----: | :---- |
 | `.env.example` | Sì | Elenco di tutte le variabili con valori di esempio, senza credenziali reali |
-| `config/dev.env`, `config/test.env` | Sì (eccezione esplicita in `.gitignore`) | Servono a lanciare DEV e TEST con la stessa immagine; contengono solo la password di laboratorio, non credenziali reali |
+| `config/dev.env`, `config/test.env` | Sì (eccezione esplicita in `.gitignore`) | Servono a lanciare DEV e TEST con la stessa immagine; contengono solo la password di laboratorio e una `JWT_SECRET` di prova, non credenziali reali |
 | `.env` | **No** (escluso da `.gitignore`) | File locale di ogni sviluppatore |
 | `k8s/secret-example.yaml` | Sì, solo con valori segnaposto | Le credenziali vere si creano sul cluster e non si committano |
 
@@ -36,7 +36,7 @@ Regola: **parametri non sensibili** (porte, host, nomi, flag) stanno nel **Confi
 
 ## 2. Tabella delle variabili d'ambiente
 
-### 2.1 Variabili lette dal backend (`src/server.js`, `src/db.js`)
+### 2.1 Variabili lette dal backend (`src/server.js`, `src/db.js`, `src/auth.js`, `src/middleware/auth.js`)
 
 | Variabile | Scopo | Obbligatoria | Default nel codice | DEV | TEST | Dove si imposta |
 | :---- | :---- | :----: | :---- | :---- | :---- | :---- |
@@ -44,6 +44,8 @@ Regola: **parametri non sensibili** (porte, host, nomi, flag) stanno nel **Confi
 | `POSTGRES_DB` | Nome del database usato dal backend (e creato dal container `postgres` al primo avvio) | **Sì** | — | `segnalazioni_dev` | `emergency_test` | ConfigMap |
 | `POSTGRES_USER` | Utente del database | **Sì** | — | da Secret | da Secret | Secret |
 | `POSTGRES_PASSWORD` | Password del database | **Sì** | — | da Secret | da Secret | Secret |
+| `JWT_SECRET` | Chiave segreta con cui il backend firma e verifica i token di login (HS256) | **Sì** | — | da Secret | da Secret | Secret (in Compose: `config/*.env`) |
+| `JWT_EXPIRES_IN` | Durata del token di login | No | `24h` | `24h` | `24h` | `config/*.env` |
 | `DB_PORT` | Porta del database | No | `5432` (default della libreria `pg`) | `5432` | `5432` | ConfigMap |
 | `PORT` | Porta HTTP su cui ascolta Express. **Deve coincidere** con `containerPort`, probe e `targetPort` dei manifest (3000) | No | `3000` | `3000` | `3000` | ConfigMap |
 | `NODE_ENV` | Nome dell'ambiente; mostrato nella risposta di `GET /health` | No | `development` | `development` | `test` | ConfigMap |
@@ -57,7 +59,7 @@ Regola: **parametri non sensibili** (porte, host, nomi, flag) stanno nel **Confi
 | Variabile | Usata da | Scopo | Default |
 | :---- | :---- | :---- | :---- |
 | `ENV_FILE` | `docker-compose.yml` | Sceglie quale file di ambiente iniettare | `config/dev.env` |
-| `TEST_URL` | `tests/segnalazioni.test.js` (`npm test`) | Indirizzo del backend da testare | `http://localhost:3000` |
+| `TEST_URL` | `tests/integration/*.test.js` | Indirizzo del backend da testare | `http://localhost:3000` |
 | `BASE_URL` | `tests/e2e-multi-env.js` | Indirizzo del backend per il test end-to-end | `http://localhost:${PORT}` |
 
 ### 2.3 Variabili lette dal container `postgres:16`
@@ -185,9 +187,9 @@ Non bloccano TEST su Kubernetes, ma vanno sistemati:
 
 | # | Dove | Problema | Proposta |
 | :---: | :---- | :---- | :---- |
-| 1 | `config/dev.env`, `config/test.env` | I due file sono uguali tranne `NODE_ENV`: stesso `DB_HOST`, stesso `POSTGRES_DB`, stesso `CORS_ORIGIN`. Con Docker Compose, TEST scrive nello stesso database di DEV | Differenziare almeno `POSTGRES_DB` e `CORS_ORIGIN`, come già fatto nei ConfigMap |
+| 1 | `config/dev.env`, `config/test.env` | I due file sono uguali tranne `NODE_ENV`, `JWT_SECRET` e `TEST_URL`: stesso `DB_HOST`, stesso `POSTGRES_DB`, stesso `CORS_ORIGIN`. Con Docker Compose, TEST scrive nello stesso database di DEV | Differenziare almeno `POSTGRES_DB` e `CORS_ORIGIN`, come già fatto nei ConfigMap |
 | 2 | `config/dev.env` con `docker compose` | `DB_HOST=localhost`: dentro il container `backend` "localhost" è il container stesso, non il database | Con Compose usare `DB_HOST=db` (nome del servizio) |
-| 3 | `config/*.env` + `.gitignore` | I file sono esclusi dall'ignore ma contengono una password (`lab123`) | Lasciare nei file solo valori non sensibili e passare le credenziali da `.env` o Secret |
+| 3 | `config/*.env` + `.gitignore` | I file sono esclusi dall'ignore ma contengono una password (`lab123`) e una `JWT_SECRET` di prova | Lasciare nei file solo valori non sensibili e passare le credenziali da `.env` o Secret |
 | 4 | `k8s/configmap*.yaml` | Tre ConfigMap con lo stesso nome `backend-config`: l'ultimo applicato sovrascrive gli altri, quindi DEV e TEST non possono convivere | Usare due namespace (`dev`, `test`) e applicare ciascun ConfigMap nel proprio |
 | 5 | `k8s/deployment-db.yaml` | Nessun volume e nessuno schema caricato: le tabelle non esistono e i dati si perdono al riavvio del pod | Montare `db/schema.sql` da un ConfigMap in `/docker-entrypoint-initdb.d` e aggiungere un PersistentVolumeClaim |
 | 6 | `LOG_LEVEL` | Dichiarata nei ConfigMap ma mai letta dal codice | Usarla nel logging o toglierla dai file |

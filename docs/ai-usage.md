@@ -56,7 +56,7 @@ La query attiva nel router, con `creata_il`, restituisce invece la nota con l'au
 
 ## Caso 2 — Generazione dei test per la nuova feature (Ignat)
 
-**Dove:** `tests/segnalazioni.test.js`. Il report completo è in `docs/e2e-test-report.md`, sezione "Report di Test API – Segnalazioni (Passo 4)".
+**Dove:** `tests/tests/segnalazioni.test.js`. Il report completo è in `docs/e2e-test-report.md`, sezione "Report di Test API – Segnalazioni (Passo 4)".
 
 **Chiesto:** una suite di test per gli endpoint delle segnalazioni, con happy path, casi limite e casi di errore.
 
@@ -83,7 +83,7 @@ La query attiva nel router, con `creata_il`, restituisce invece la nota con l'au
 
 **Esito:** **l'AI ha aiutato** a proporre una suite completa e a ragionare su cosa scartare.
 
-**Nota aperta:** l'AI ha scelto **Jest**, mentre il resto del progetto usa il test runner di Node (`node --test`, script `npm test` in `package.json`), e ha simulato il database, mentre negli integration test il team usa PostgreSQL reale. Le due impostazioni vanno allineate.
+**Nota aperta:** l'AI ha scelto **Jest**, mentre il resto del progetto usa il test runner di Node (`node --test`), e ha simulato il database, mentre negli integration test (`tests/integration/`) il team usa PostgreSQL reale. Le due impostazioni vanno allineate: oggi il file Jest non viene eseguito, e lo script `npm test` (`node --test tests/*.test.js`) non trova nemmeno i test delle sottocartelle (vedi `docs/test-plan.md`).
 
 ---
 

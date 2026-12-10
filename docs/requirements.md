@@ -2,8 +2,8 @@
 
 **Team:** Ignat Gabriel, Spaneshi Sabrina, Innocenti Alessio, Nuvoli Carmen  
 **Cliente:** Territorio Sicuro Consorzio  
-**Data:** 14/10/2026  
-**Versione:** v2  
+**Data:** 14/10/2026 · stato aggiornato al 10/12/2026  
+**Versione:** v2.1  
 
 ## Problema
 Le segnalazioni arrivano attraverso telefono, e-mail e diversi canali non coordinati. Gli operatori di centrale e il personale di supporto devono ricostruire manualmente priorità, stato dell'intervento e squadra incaricata. Ciò causa ritardi nell'intervento, mancanza di tracciabilità dello storico e rischio di dispersione delle informazioni critiche sul territorio. 
@@ -46,10 +46,26 @@ Le segnalazioni arrivano attraverso telefono, e-mail e diversi canali non coordi
 
 ---
 
+## Stato di copertura nel progetto (al 10/12/2026)
+
+| Requisito | Stato | Dove si vede |
+| :---- | :---- | :---- |
+| RF1 — Ciclo di vita | **Fatto** | creazione, macchina a stati lineare, assegnazione a squadra o persona, chiusura (`src/segnalazioni.js`, `docs/api.md`) |
+| RF2 — Supporto IA | **Non fatto** | solo la tabella `suggerimento_ai` predisposta nello schema |
+| RF3 — Ricerca e log modifiche | **In parte** | lo storico è consultabile (`GET /segnalazioni/:id/storico`); i filtri di ricerca non ci sono ancora |
+| RF4 — Localizzazione e allegati | **In parte** | indirizzo, coordinate e note sì; il caricamento delle foto no (tabella `allegato` predisposta) |
+| RF5 — Autenticazione e ruoli | **Fatto** | login con JWT e password bcrypt, 5 ruoli con visibilità diverse (`docs/autenticazione-permessi.md`) |
+| RNF1 — Prestazioni | **Non misurato** | indici sulle chiavi esterne; nessun test di carico |
+| RNF2 — Health check e log | **Fatto** | `GET /health`, probe Kubernetes, log degli errori su console |
+| RNF3 — Errori diagnosticabili | **Fatto** | errori del database tradotti in risposte JSON chiare, gestore globale degli errori, avvio fail-fast |
+| RNF4 — Separazione dei servizi | **In parte** | frontend, backend e database separati e in container; AI e storage foto non ancora presenti |
+
+---
+
 ## Glossario
 
 * **Segnalazione:** Evento o problematica sul territorio (es. albero caduto, allagamento, guasto) registrato nel sistema con localizzazione, descrizione e categoria. 
 * **Ciclo di Vita (Stati):** Sequenza ordinata di stati attraverso cui passa un intervento: Ricevuta ➔ Valutata ➔ Assegnata ➔ In intervento ➔ Risolta ➔ Chiusa. 
 * **Squadra Operativa:** Unità di personale che opera fisicamente sul territorio incaricata di svolgere e aggiornare l'intervento. 
 * **Suggerimento IA:** Proposta automatizzata generata dall'Intelligenza Artificiale per classificare categoria e priorità in base al testo inserito, soggetta a validazione umana. 
-* **Health Check:** Interfaccia/Endpoint software che restituisce lo stato di salute di un microservizio, del database o delle integrazioni esterne.npm s
+* **Health Check:** Interfaccia/Endpoint software che restituisce lo stato di salute di un microservizio, del database o delle integrazioni esterne.

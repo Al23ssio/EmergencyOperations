@@ -1,6 +1,16 @@
+# Modello dati — Emergency Operations
+
+|  |  |
+| :---- | :---- |
+| **Progetto** | Emergency Operations — Territorio Sicuro Consorzio |
+| **Team** | Team 3 |
+| **Aggiornato al** | 10/12/2026 (allineato a `db/schema.sql`) |
+
+Modello logico del database PostgreSQL: **12 tabelle**. Notazione: **chiave primaria** in grassetto, *chiave esterna* in corsivo, con la tabella a cui punta. Lo schema eseguibile, con vincoli, indici e dati di prova, è in `db/schema.sql`.
+
 **RUOLO**(**id**, nome, descrizione)
 
-**UTENTE**(**id**, username, email, password_hash, nome_cognome, attivo, *id_ruolo*)
+**UTENTE**(**id**, username, email, password_hash, nome_cognome, attivo, *id_ruolo*, created_at, updated_at)
 
 * *id_ruolo* $\rightarrow$ **RUOLO**(*id*)
 
@@ -90,3 +100,26 @@
 
 
 * *id_utente_validatore* $\rightarrow$ **UTENTE**(*id*)
+
+---
+
+## Vincoli principali (in `db/schema.sql`)
+
+| Tabella | Vincolo |
+| :---- | :---- |
+| `utente` | `username` ed `email` unici; `password_hash` contiene solo l'hash bcrypt; `updated_at` aggiornato in automatico dal trigger `trg_utente_updated_at` |
+| `segnalazione` | `stato` tra `ricevuta`, `valutata`, `assegnata`, `in_intervento`, `risolta`, `chiusa` (default `ricevuta`) |
+| `segnalazione` | `priorita` tra `bassa`, `media`, `alta`, `urgente` (default `media`); `canale` tra `telefono`, `email`, `web`, `altro` |
+| `segnalazione` | `chiusa_il` valorizzato **solo** quando lo stato è `chiusa` |
+| `segnalazione` | `latitudine` tra -90 e 90, `longitudine` tra -180 e 180 |
+| `segnalazione` | `id_squadra_assegnata` e `id_utente_assegnato` mai valorizzati insieme |
+| `assegnazione` | esattamente uno tra `id_squadra` e `id_utente_assegnato`; `terminata_il` non precede `assegnata_il` |
+| `allegato` | `dimensione` (in byte) non negativa |
+| `suggerimento_ai` | `confidenza` tra 0 e 1; `accettato` resta `NULL` finché l'operatore non conferma o rifiuta |
+
+Le date sono `TIMESTAMPTZ` (con fuso orario). Sono presenti indici sulle chiavi esterne più usate nelle ricerche (stato, area, categoria, assegnatari, segnalazione).
+
+## Uso attuale delle tabelle
+
+- Usate dal backend: `ruolo`, `utente`, `squadra`, `squadra_utente`, `area`, `categoria`, `segnalazione`, `assegnazione`, `nota`, `storico_modifica`.
+- Predisposte ma non ancora usate da nessun endpoint: `allegato` (foto, RF4) e `suggerimento_ai` (suggerimento AI, RF2).

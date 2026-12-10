@@ -3,8 +3,8 @@
 |  |  |
 | :---- | :---- |
 | **Redazione** | Sabrina Spaneshi |
-| **Data** | 25/11/2026 |
-| **Versione** | v1.0 |
+| **Data** | 25/11/2026 (aggiornato 10/12/2026) |
+| **Versione** | v1.1 — controllo di visibilità sul dettaglio, note e storico (PR #68) |
 
 Il login fittizio, cioè i 2 utenti scritti a mano in `src/auth.js`, è stato sostituito da un login vero collegato al database. Le rotte sono protette con token JWT e ogni operazione è permessa solo ai ruoli previsti dal cliente.
 
@@ -26,11 +26,16 @@ L'autore di una segnalazione, nota, assegnazione o modifica viene preso **dal to
 |---|:-:|:-:|:-:|:-:|:-:|
 | `POST /segnalazioni` (crea) | ✓ | ✓ | – | – | ✓ |
 | `GET /segnalazioni` (consulta) | ✓ solo le proprie | ✓ | ✓ solo quelle assegnate a lui o alla sua squadra | ✓ | ✓ |
+| `GET /segnalazioni/:id` (dettaglio) | ✓ solo le proprie | ✓ | ✓ solo quelle assegnate | ✓ | ✓ |
 | `PATCH /segnalazioni/:id/stato` | – | ✓ valutata, chiusa | ✓ in_intervento, risolta (solo se assegnata a lui o alla sua squadra) | – | ✓ |
 | `POST /segnalazioni/:id/assegna` (stato → assegnata) | – | ✓ | – | – | ✓ |
 | `GET /squadre` (squadre e componenti) | – | ✓ | – | ✓ | ✓ |
-| `POST /segnalazioni/:id/note` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `POST /segnalazioni/:id/note` | ✓ solo sulle proprie | ✓ | ✓ solo su quelle assegnate | ✓ | ✓ |
+| `GET /segnalazioni/:id/note`, `GET /segnalazioni/:id/storico` | ✓ solo le proprie | ✓ | ✓ solo quelle assegnate | ✓ | ✓ |
+| `GET /api/auth/me` (chi sono) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `GET /utenti`, `POST /utenti` | – | – | – | – | ✓ |
+
+Sul dettaglio, sulle note e sullo storico vale la stessa visibilità della lista (funzione `verificaAccessoSegnalazione`): se la segnalazione non esiste la risposta è **404**, se esiste ma l'utente non può vederla è **403**. Senza login rispondono solo `GET /health`, `GET /segnalazioni/stati` e `POST /api/auth/login`.
 
 Le regole della macchina a stati restano valide per tutti, compreso l'amministratore. Per esempio `ricevuta → chiusa` dà sempre 400.
 
@@ -71,6 +76,15 @@ Sono creati da `db/schema.sql`. La password è **`Password123!`** per tutti.
    ```
    node --test tests/integration/auth-rbac.test.js
    ```
-   I 20 test controllano login, 401 e 403 per ogni ruolo.
+   I 20 test controllano login, 401 e 403 per ogni ruolo. Per l'assegnazione c'è anche `tests/integration/assegnazione.test.js` (13 test).
 
 Per Kubernetes, `JWT_SECRET` va nel Secret (vedi `k8s/secret-example.yaml`).
+
+## 5. Rafforzamento dopo la revisione di sicurezza (PR #68)
+
+Dopo `security_review.md` il backend è stato rafforzato:
+
+- controllo di visibilità anche su dettaglio, note e storico (vedi sopra);
+- controllo dei dati in ingresso sul login, sulla creazione di una segnalazione (`titolo` testo, `id_area` numero intero positivo) e sulle note;
+- limite di 100 kB sul corpo delle richieste JSON e intestazione `X-Powered-By` disattivata;
+- gestore di errori unico: un JSON malformato riceve 400 invece di 500.
