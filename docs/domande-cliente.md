@@ -45,3 +45,23 @@ Il punto 10 richiede un supporto AI che suggerisca categoria e priorità in base
 ## 6. Sicurezza, Ruoli e Visibilità
 * **Q6.1 - Segnalatore esterno vs Operatore Front-Office:** Il ruolo "Segnalatore o operatore di front-office" implica che l'accesso sia riservato a personale interno autenticato del Consorzio/Comuni, oppure è previsto anche un form pubblico aperto ai cittadini senza login?
 * **Q6.2 - Visibilità per le Squadre sul territorio:** Una squadra operativa autenticata deve poter visualizzare sulla piattaforma tutte le segnalazioni aperte sul territorio o esclusivamente quelle assegnate alla propria squadra?
+
+---
+
+## Come le abbiamo gestite nel progetto (al 10/12/2026)
+
+Le domande restano aperte con il cliente; nel frattempo il team ha adottato queste scelte, che sono quelle realmente implementate.
+
+| Domanda | Scelta adottata nel progetto |
+| :---- | :---- |
+| Q1.1–Q1.3 Foto | Non ancora implementate: c'è solo la tabella `allegato` per i metadati, nessun endpoint di caricamento. |
+| Q2.1 Indirizzo o coordinate | Entrambi facoltativi; obbligatori solo `titolo` e `id_area`. Le coordinate, se presenti, devono essere valide (vincoli `CHECK`). |
+| Q2.2 Coordinate simulate | Nessuna generazione automatica: si inseriscono a mano o si lasciano vuote. |
+| Q2.3 Area | Scelta dall'operatore tra le 6 aree di prova di `db/schema.sql`. |
+| Q3.1 Sequenza degli stati | Strettamente lineare, senza ritorni: `ricevuta → valutata → assegnata → in_intervento → risolta → chiusa`. Ogni altra transizione risponde `400`. |
+| Q3.2 Falsi allarmi e duplicati | Nessuno stato dedicato e nessuna chiusura diretta da `ricevuta`. |
+| Q3.3 Più squadre | Una sola assegnazione attiva alla volta: a una squadra intera **oppure** a una singola persona. Si può riassegnare; lo storico resta nella tabella `assegnazione`. |
+| Q4.1–Q4.2 Notifiche | Non implementate. |
+| Q5.1–Q5.2 AI | Suggerimento non ancora implementato; la tabella `suggerimento_ai` prevede il campo `accettato` per la conferma dell'operatore. |
+| Q6.1 Segnalatore | Solo utenti interni autenticati: nessun modulo pubblico senza login. |
+| Q6.2 Visibilità delle squadre | Ogni persona della squadra vede solo le segnalazioni assegnate a lei o alla sua squadra (`403` sulle altre). |

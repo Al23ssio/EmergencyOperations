@@ -1,19 +1,41 @@
 # Report Integrazione End-to-End Multi-Ambiente (Passo 3)
 
 **Responsabile:** Gabriel Ignat (End-to-End Integration & Deployment Lead)  
-**Data:** 04/11/2026  
+**Data:** 04/11/2026 · **Aggiornato:** 10/12/2026 (aggiunto il login nel test)
 
 ## 1. Esecuzione con la stessa immagine nei due ambienti
 
-L'immagine container `localhost:32000/emergency-operations-backend:1.0.0` viene eseguita senza alcuna modifica al codice sorgente iniettando alternativamente i file di configurazione `config/dev.env` e `config/test.env`.
+L'immagine container `localhost:32000/emergency-operations-backend:1.0.0` viene eseguita senza alcuna modifica al codice sorgente iniettando alternativamente i file di configurazione `config/dev.env` e `config/test.env` (in `docker-compose.yml` il file si sceglie con la variabile `ENV_FILE`, default `config/dev.env`).
 
-### Avvio in ambiente DEV (`config/dev.env` - Porta 3000)
+### Avvio in ambiente DEV (`config/dev.env`, porta 3000)
 ```bash
 ENV_FILE=config/dev.env PORT=3000 docker compose up -d
 node tests/e2e-multi-env.js
+```
 
+### Avvio in ambiente TEST (`config/test.env`, porta 3000)
+```bash
+docker compose down
+ENV_FILE=config/test.env PORT=3000 docker compose up -d
+node tests/e2e-multi-env.js
+```
 
+I due ambienti si distinguono per `NODE_ENV` (`development` / `test`) e per `JWT_SECRET`; la risposta di `/health` riporta l'ambiente attivo. La diagnosi del guasto in TEST (porta 8080 contro 3000) è in `docs/configuration.md`.
 
+## 2. Cosa controlla lo script `tests/e2e-multi-env.js`
+
+| Passo | Chiamata | Messaggio stampato se va bene |
+|---|---|---|
+| 1 | `GET /` | `[OK] 1. Frontend statico servito correttamente (HTTP 200)` |
+| 2 | `GET /health` | `[OK] 2. Backend -> Database connesso (env: …, CORS: …)` |
+| 2b | `POST /api/auth/login` come `admin` | `[OK] 2b. Login riuscito, token JWT ricevuto` |
+| 3 | `POST /segnalazioni` con il token | `[OK] 3. Creazione segnalazione su DB riuscita (ID: …)` |
+| 4 | `GET /segnalazioni` con il token | `[OK] 4. Lettura segnalazioni da DB riuscita (Totale record: …)` |
+| 5 | `PATCH /segnalazioni/:id/stato` con il token | `[OK] 5. Aggiornamento stato segnalazione ID … completato` |
+
+Alla fine stampa `=== TUTTI I TEST END-TO-END SONO PASSATI CON SUCCESSO ===`; se un passo fallisce, lo script si ferma con un errore. Il passo 2b è stato aggiunto quando le rotte di `/segnalazioni` sono diventate protette dal login (PR #65).
+
+---
 
 # Report di Test API - Segnalazioni (Passo 4)
 **Ruolo:** AI Test Engineer (Ignat)
@@ -39,3 +61,5 @@ La suite di test per la feature "Segnalazioni" è stata generata tramite AI (usa
 | **Iniezione SQL nei parametri (SQL Injection)** | Sicurezza | Scartato. La libreria `pg` unita all'uso esclusivo di parametri posizionali (`$1, $2`) nel modulo `db.js` rende i test di SQL injection ridondanti a questo livello, in quanto sanitizzati nativamente dal driver. |
 | **Test di carico / Stress Test (es. 10k req/sec)** | Stress | Scartato. Fuori scopo per una suite di test di integrazione dell'API tramite Supertest. Richiederebbe strumenti esterni (es. k6, JMeter) e appesantirebbe inutilmente la pipeline. |
 | **Autenticazione / Autorizzazione utente** | Security | Scartato. Attualmente nel file `segnalazioni.js` il sistema di login non è implementato (è presente un `TODO` nel codice), quindi l'`id_utente` viene preso direttamente dal body. |
+
+> **Nota (aggiornamento 10/12/2026):** questa suite Jest si trova in `tests/tests/segnalazioni.test.js`. Jest e Supertest sono nelle `devDependencies`, ma il file non viene eseguito da `node --test` né dallo script `npm test`, ed è stato scritto prima del login: le rotte che prova oggi richiedono un token. Il limite sull'`id_utente` passato nel body, citato qui sopra, è stato risolto: il login è stato implementato e l'autore viene preso dal token. Le suite attuali sono descritte in `docs/test-plan.md`.
